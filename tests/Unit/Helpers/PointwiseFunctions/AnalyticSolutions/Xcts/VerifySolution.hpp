@@ -50,6 +50,8 @@ void verify_adm_constraints(const Solution& solution,
   const auto logical_coords = logical_coordinates(mesh);
   const auto x = coord_map(logical_coords);
   const auto inv_jacobian = coord_map.inv_jacobian(logical_coords);
+  static constexpr int conformal_matter_scale =
+      Solution::conformal_matter_scale;
 
   // Retrieve analytic variables
   using analytic_tags = tmpl::list<
@@ -90,8 +92,10 @@ void verify_adm_constraints(const Solution& solution,
       ::Tags::div<
           ::Xcts::Tags::LongitudinalShiftBackgroundMinusDtConformalMetric<
               DataVector, 3, Frame::Inertial>>,
-      gr::Tags::Conformal<gr::Tags::EnergyDensity<DataVector>, 0>,
-      gr::Tags::Conformal<gr::Tags::MomentumDensity<DataVector, 3>, 0>>;
+      gr::Tags::Conformal<gr::Tags::EnergyDensity<DataVector>,
+                          conformal_matter_scale>,
+      gr::Tags::Conformal<gr::Tags::MomentumDensity<DataVector, 3>,
+                          conformal_matter_scale>>;
   const auto analytic_vars =
       solution.variables(x, mesh, inv_jacobian, analytic_tags{});
   const auto& conformal_factor_minus_one =
@@ -164,12 +168,12 @@ void verify_adm_constraints(const Solution& solution,
       get<::Tags::div<
           ::Xcts::Tags::LongitudinalShiftBackgroundMinusDtConformalMetric<
               DataVector, 3, Frame::Inertial>>>(analytic_vars);
-  const auto& energy_density =
-      get<gr::Tags::Conformal<gr::Tags::EnergyDensity<DataVector>, 0>>(
-          analytic_vars);
-  const auto& momentum_density =
-      get<gr::Tags::Conformal<gr::Tags::MomentumDensity<DataVector, 3>, 0>>(
-          analytic_vars);
+  const auto& conformal_energy_density =
+      get<gr::Tags::Conformal<gr::Tags::EnergyDensity<DataVector>,
+                              conformal_matter_scale>>(analytic_vars);
+  const auto& conformal_momentum_density =
+      get<gr::Tags::Conformal<gr::Tags::MomentumDensity<DataVector, 3>,
+                              conformal_matter_scale>>(analytic_vars);
 
   // Compute Christoffels and Ricci
   const auto spatial_christoffel =
@@ -207,6 +211,9 @@ void verify_adm_constraints(const Solution& solution,
   // Check Hamiltonian constraint R + K^2 + K_ij K^ij = 16 \pi \rho, divided by
   // two for consistency with SpEC (the factor of two doesn't really matter)
   // here since we are comparing with zero)
+  const Scalar<DataVector> energy_density(
+      get(conformal_energy_density) /
+      pow<conformal_matter_scale>(get(conformal_factor)));
   const Scalar<DataVector> hamiltonian_constraint = tenex::evaluate(
       0.5 * (ricci_scalar() + square(trace_extrinsic_curvature()) -
              extrinsic_curvature(ti::i, ti::j) *
@@ -226,6 +233,11 @@ void verify_adm_constraints(const Solution& solution,
           trace_extrinsic_curvature() * inv_spatial_metric(ti::I, ti::J));
   const tnsr::iJJ<DataVector, 3> deriv_extcurv_min_trace =
       partial_derivative(extcurv_min_trace, mesh, inv_jacobian);
+  auto momentum_density = conformal_momentum_density;
+  for (size_t i = 0; i < 3; ++i) {
+    momentum_density.get(i) /=
+        pow<conformal_matter_scale>(get(conformal_factor));
+  }
   const tnsr::I<DataVector, 3> momentum_constraint =
       tenex::evaluate<ti::I>(deriv_extcurv_min_trace(ti::j, ti::I, ti::J) +
                              spatial_christoffel(ti::I, ti::k, ti::j) *
@@ -242,6 +254,8 @@ void verify_adm_constraints(const Solution& solution,
   // solution
   ::Xcts::SpacetimeQuantities spacetime_quantities{num_points};
   const ::Xcts::SpacetimeQuantitiesComputer computer{
+      energy_density,
+      momentum_density,
       conformal_factor_minus_one,
       lapse_times_conformal_factor_minus_one,
       shift_excess,
@@ -259,8 +273,6 @@ void verify_adm_constraints(const Solution& solution,
       deriv_shift_background,
       longitudinal_shift_background_minus_dt_conformal_metric,
       div_longitudinal_shift_background_minus_dt_conformal_metric,
-      energy_density,
-      momentum_density,
       mesh,
       inv_jacobian};
   const auto get_var = [&spacetime_quantities, &computer](const auto tag) {

@@ -31,11 +31,14 @@ class er;
 namespace Xcts::Solutions {
 
 /// Flat spacetime in general relativity. Useful as initial guess.
+template <int ConformalMatterScale = 0>
 class Flatness : public elliptic::analytic_data::AnalyticSolution {
  public:
   using options = tmpl::list<>;
   static constexpr Options::String help{
       "Flat spacetime, useful as initial guess."};
+
+  static constexpr int conformal_matter_scale = ConformalMatterScale;
 
   Flatness() = default;
   Flatness(const Flatness&) = default;
@@ -105,15 +108,12 @@ class Flatness : public elliptic::analytic_data::AnalyticSolution {
             DataVector, 3, Frame::Inertial>>,
         Tags::ShiftDotDerivExtrinsicCurvatureTrace<DataVector>,
         gr::Tags::ExtrinsicCurvature<DataVector, 3>,
-        gr::Tags::Conformal<gr::Tags::EnergyDensity<DataType>, 0>,
-        gr::Tags::Conformal<gr::Tags::StressTrace<DataType>, 0>,
-        gr::Tags::Conformal<gr::Tags::MomentumDensity<DataType, 3>, 0>,
-        gr::Tags::Conformal<gr::Tags::EnergyDensity<DataType>, 6>,
-        gr::Tags::Conformal<gr::Tags::StressTrace<DataType>, 6>,
-        gr::Tags::Conformal<gr::Tags::MomentumDensity<DataType, 3>, 6>,
-        gr::Tags::Conformal<gr::Tags::EnergyDensity<DataType>, 8>,
-        gr::Tags::Conformal<gr::Tags::StressTrace<DataType>, 8>,
-        gr::Tags::Conformal<gr::Tags::MomentumDensity<DataType, 3>, 8>,
+        gr::Tags::Conformal<gr::Tags::EnergyDensity<DataType>,
+                            ConformalMatterScale>,
+        gr::Tags::Conformal<gr::Tags::StressTrace<DataType>,
+                            ConformalMatterScale>,
+        gr::Tags::Conformal<gr::Tags::MomentumDensity<DataType, 3>,
+                            ConformalMatterScale>,
         ::Tags::FixedSource<Tags::ConformalFactorMinusOne<DataType>>,
         ::Tags::FixedSource<Tags::LapseTimesConformalFactorMinusOne<DataType>>,
         ::Tags::FixedSource<Tags::ShiftExcess<DataType, 3, Frame::Inertial>>,
@@ -167,8 +167,17 @@ class Flatness : public elliptic::analytic_data::AnalyticSolution {
   }
 };
 
-bool operator==(const Flatness& /*lhs*/, const Flatness& /*rhs*/);
+/// \cond
+template <int ConformalMatterScale>
+PUP::able::PUP_ID Flatness<ConformalMatterScale>::my_PUP_ID = 0;  // NOLINT
+/// \endcond
 
-bool operator!=(const Flatness& lhs, const Flatness& rhs);
+template <int ConformalMatterScale>
+bool operator==(const Flatness<ConformalMatterScale>& /*lhs*/,
+                const Flatness<ConformalMatterScale>& /*rhs*/);
+
+template <int ConformalMatterScale>
+bool operator!=(const Flatness<ConformalMatterScale>& lhs,
+                const Flatness<ConformalMatterScale>& rhs);
 
 }  // namespace Xcts::Solutions

@@ -34,20 +34,25 @@ namespace tov_detail {
 
 using TovCoordinates = RelativisticEuler::Solutions::TovCoordinates;
 
-template <typename DataType>
+template <typename DataType, int ConformalMatterScale = 0>
 using TovVariablesCache = cached_temp_buffer_from_typelist<tmpl::push_back<
     common_tags<DataType>,
     ::Tags::deriv<gr::Tags::Lapse<DataType>, tmpl::size_t<3>, Frame::Inertial>,
-    gr::Tags::Conformal<gr::Tags::EnergyDensity<DataType>, 0>,
-    gr::Tags::Conformal<gr::Tags::StressTrace<DataType>, 0>,
-    gr::Tags::Conformal<gr::Tags::MomentumDensity<DataType, 3>, 0>>>;
+    gr::Tags::Conformal<gr::Tags::EnergyDensity<DataType>,
+                        ConformalMatterScale>,
+    gr::Tags::Conformal<gr::Tags::StressTrace<DataType>, ConformalMatterScale>,
+    gr::Tags::Conformal<gr::Tags::MomentumDensity<DataType, 3>,
+                        ConformalMatterScale>>>;
 
-template <typename DataType>
-struct TovVariables : CommonVariables<DataType, TovVariablesCache<DataType>> {
+template <typename DataType, int ConformalMatterScale = 0>
+struct TovVariables
+    : CommonVariables<DataType,
+                      TovVariablesCache<DataType, ConformalMatterScale>> {
   static constexpr size_t Dim = 3;
-  static constexpr int ConformalMatterScale = 0;
-  using Cache = TovVariablesCache<DataType>;
-  using Base = CommonVariables<DataType, TovVariablesCache<DataType>>;
+  using Cache = TovVariablesCache<DataType, ConformalMatterScale>;
+  using Base =
+      CommonVariables<DataType,
+                      TovVariablesCache<DataType, ConformalMatterScale>>;
   using Base::operator();
 
   const tnsr::I<DataType, 3>& x;
@@ -155,18 +160,19 @@ struct TovVariables : CommonVariables<DataType, TovVariablesCache<DataType>> {
       gsl::not_null<Cache*> cache,
       ::Tags::deriv<Tags::ShiftExcess<DataType, 3, Frame::Inertial>,
                     tmpl::size_t<3>, Frame::Inertial> /*meta*/) const override;
-  void operator()(gsl::not_null<Scalar<DataType>*> energy_density,
+  void operator()(gsl::not_null<Scalar<DataType>*> conformal_energy_density,
                   gsl::not_null<Cache*> cache,
                   gr::Tags::Conformal<gr::Tags::EnergyDensity<DataType>,
                                       ConformalMatterScale> /*meta*/) const;
-  void operator()(gsl::not_null<Scalar<DataType>*> stress_trace,
+  void operator()(gsl::not_null<Scalar<DataType>*> conformal_stress_trace,
                   gsl::not_null<Cache*> cache,
                   gr::Tags::Conformal<gr::Tags::StressTrace<DataType>,
                                       ConformalMatterScale> /*meta*/) const;
-  void operator()(gsl::not_null<tnsr::I<DataType, 3>*> momentum_density,
-                  gsl::not_null<Cache*> cache,
-                  gr::Tags::Conformal<gr::Tags::MomentumDensity<DataType, 3>,
-                                      ConformalMatterScale> /*meta*/) const;
+  void operator()(
+      gsl::not_null<tnsr::I<DataType, 3>*> conformal_momentum_density,
+      gsl::not_null<Cache*> cache,
+      gr::Tags::Conformal<gr::Tags::MomentumDensity<DataType, 3>,
+                          ConformalMatterScale> /*meta*/) const;
 
  private:
   template <typename Tag>
@@ -186,6 +192,7 @@ struct TovVariables : CommonVariables<DataType, TovVariablesCache<DataType>> {
  * \see RelativisticEuler::Solutions::TovStar
  * \see gr::Solutions::TovSolution
  */
+template <int ConformalMatterScale = 0>
 class TovStar : public elliptic::analytic_data::AnalyticSolution {
  private:
   using RelEulerTovStar = RelativisticEuler::Solutions::TovStar;
@@ -193,6 +200,8 @@ class TovStar : public elliptic::analytic_data::AnalyticSolution {
  public:
   using options = RelEulerTovStar::options;
   static constexpr Options::String help = RelEulerTovStar::help;
+
+  static constexpr int conformal_matter_scale = ConformalMatterScale;
 
   TovStar() = default;
   TovStar(const TovStar&) = default;
@@ -228,7 +237,9 @@ class TovStar : public elliptic::analytic_data::AnalyticSolution {
   /// \endcond
 
   template <typename DataType>
-  using tags = typename tov_detail::TovVariablesCache<DataType>::tags_list;
+  using tags =
+      typename tov_detail::TovVariablesCache<DataType,
+                                             ConformalMatterScale>::tags_list;
 
   template <typename DataType, typename... RequestedTags>
   tuples::TaggedTuple<RequestedTags...> variables(
@@ -263,7 +274,8 @@ class TovStar : public elliptic::analytic_data::AnalyticSolution {
           DataType, 3, Frame::ElementLogical, Frame::Inertial>>>
           inv_jacobian,
       tmpl::list<RequestedTags...> /*meta*/) const {
-    using VarsComputer = tov_detail::TovVariables<DataType>;
+    using VarsComputer =
+        tov_detail::TovVariables<DataType, ConformalMatterScale>;
     typename VarsComputer::Cache cache{get_size(*x.begin())};
     const DataType radius = get(magnitude(x));
     const VarsComputer computer{std::move(mesh), std::move(inv_jacobian), x,
@@ -302,7 +314,14 @@ class TovStar : public elliptic::analytic_data::AnalyticSolution {
   RelativisticEuler::Solutions::TovStar tov_star{};
 };
 
-inline bool operator!=(const TovStar& lhs, const TovStar& rhs) {
+/// \cond
+template <int ConformalMatterScale>
+PUP::able::PUP_ID TovStar<ConformalMatterScale>::my_PUP_ID = 0;  // NOLINT
+/// \endcond
+
+template <int ConformalMatterScale>
+inline bool operator!=(const TovStar<ConformalMatterScale>& lhs,
+                       const TovStar<ConformalMatterScale>& rhs) {
   return not(lhs == rhs);
 }
 

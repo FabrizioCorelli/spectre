@@ -26,6 +26,7 @@
 #include "PointwiseFunctions/Xcts/ExtrinsicCurvature.hpp"
 #include "Utilities/ConstantExpressions.hpp"
 #include "Utilities/ErrorHandling/Error.hpp"
+#include "Utilities/GenerateInstantiations.hpp"
 #include "Utilities/Gsl.hpp"
 #include "Utilities/MakeWithValue.hpp"
 #include "Utilities/Simd/Simd.hpp"
@@ -75,8 +76,7 @@ Options::create_from_yaml<Xcts::Solutions::SchwarzschildCoordinates>::create<
                      "'KerrSchildIsotropic', 'MaximalIsotropic'.");
 }
 
-namespace Xcts::Solutions {
-namespace detail {
+namespace Xcts::Solutions::detail {
 
 namespace {
 template <typename DataType>
@@ -226,16 +226,16 @@ bool operator!=(const SchwarzschildImpl& lhs, const SchwarzschildImpl& rhs) {
   return not(lhs == rhs);
 }
 
-template <typename DataType>
-void SchwarzschildVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void SchwarzschildVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<Scalar<DataType>*> radius,
     const gsl::not_null<Cache*> /*cache*/,
     detail::Tags::Radius<DataType> /*meta*/) const {
   magnitude(radius, x);
 }
 
-template <typename DataType>
-void SchwarzschildVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void SchwarzschildVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<Scalar<DataType>*> areal_radius,
     const gsl::not_null<Cache*> cache,
     detail::Tags::ArealRadius<DataType> /*meta*/) const {
@@ -257,8 +257,8 @@ void SchwarzschildVariables<DataType>::operator()(
   }
 }
 
-template <typename DataType>
-void SchwarzschildVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void SchwarzschildVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<tnsr::ii<DataType, 3>*> conformal_metric,
     const gsl::not_null<Cache*> /*cache*/,
     Xcts::Tags::ConformalMetric<DataType, 3, Frame::Inertial> /*meta*/) const {
@@ -270,8 +270,8 @@ void SchwarzschildVariables<DataType>::operator()(
   get<1, 2>(*conformal_metric) = 0.;
 }
 
-template <typename DataType>
-void SchwarzschildVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void SchwarzschildVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<tnsr::II<DataType, 3>*> inv_conformal_metric,
     const gsl::not_null<Cache*> /*cache*/,
     Xcts::Tags::InverseConformalMetric<DataType, 3, Frame::Inertial> /*meta*/)
@@ -284,8 +284,8 @@ void SchwarzschildVariables<DataType>::operator()(
   get<1, 2>(*inv_conformal_metric) = 0.;
 }
 
-template <typename DataType>
-void SchwarzschildVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void SchwarzschildVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<tnsr::ijj<DataType, 3>*> deriv_conformal_metric,
     const gsl::not_null<Cache*> /*cache*/,
     ::Tags::deriv<Xcts::Tags::ConformalMetric<DataType, 3, Frame::Inertial>,
@@ -293,8 +293,8 @@ void SchwarzschildVariables<DataType>::operator()(
   std::fill(deriv_conformal_metric->begin(), deriv_conformal_metric->end(), 0.);
 }
 
-template <typename DataType>
-void SchwarzschildVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void SchwarzschildVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<Scalar<DataType>*> trace_extrinsic_curvature,
     const gsl::not_null<Cache*> cache,
     gr::Tags::TraceExtrinsicCurvature<DataType> /*meta*/) const {
@@ -329,16 +329,16 @@ void SchwarzschildVariables<DataType>::operator()(
   }
 }
 
-template <typename DataType>
-void SchwarzschildVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void SchwarzschildVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<Scalar<DataType>*> dt_trace_extrinsic_curvature,
     const gsl::not_null<Cache*> /*cache*/,
     ::Tags::dt<gr::Tags::TraceExtrinsicCurvature<DataType>> /*meta*/) const {
   get(*dt_trace_extrinsic_curvature) = 0.;
 }
 
-template <typename DataType>
-void SchwarzschildVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void SchwarzschildVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<tnsr::i<DataType, 3>*>
         trace_extrinsic_curvature_gradient,
     const gsl::not_null<Cache*> cache,
@@ -396,8 +396,8 @@ void SchwarzschildVariables<DataType>::operator()(
   }
 }
 
-template <typename DataType>
-void SchwarzschildVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void SchwarzschildVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<Scalar<DataType>*> conformal_factor_minus_one,
     const gsl::not_null<Cache*> cache,
     Xcts::Tags::ConformalFactorMinusOne<DataType> /*meta*/) const {
@@ -431,8 +431,8 @@ void SchwarzschildVariables<DataType>::operator()(
   }
 }
 
-template <typename DataType>
-void SchwarzschildVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void SchwarzschildVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<Scalar<DataType>*> conformal_factor,
     const gsl::not_null<Cache*> cache,
     Xcts::Tags::ConformalFactor<DataType> /*meta*/) const {
@@ -469,8 +469,8 @@ void SchwarzschildVariables<DataType>::operator()(
   }
 }
 
-template <typename DataType>
-void SchwarzschildVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void SchwarzschildVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<tnsr::i<DataType, 3>*> conformal_factor_gradient,
     const gsl::not_null<Cache*> cache,
     ::Tags::deriv<Xcts::Tags::ConformalFactorMinusOne<DataType>,
@@ -529,8 +529,8 @@ void SchwarzschildVariables<DataType>::operator()(
   }
 }
 
-template <typename DataType>
-void SchwarzschildVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void SchwarzschildVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<Scalar<DataType>*>
         lapse_times_conformal_factor_minus_one,
     const gsl::not_null<Cache*> cache,
@@ -567,8 +567,8 @@ void SchwarzschildVariables<DataType>::operator()(
   }
 }
 
-template <typename DataType>
-void SchwarzschildVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void SchwarzschildVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<Scalar<DataType>*> lapse_times_conformal_factor,
     const gsl::not_null<Cache*> cache,
     Xcts::Tags::LapseTimesConformalFactor<DataType> /*meta*/) const {
@@ -607,8 +607,8 @@ void SchwarzschildVariables<DataType>::operator()(
   }
 }
 
-template <typename DataType>
-void SchwarzschildVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void SchwarzschildVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<Scalar<DataType>*> lapse,
     const gsl::not_null<Cache*> cache,
     gr::Tags::Lapse<DataType> /*meta*/) const {
@@ -646,8 +646,8 @@ void SchwarzschildVariables<DataType>::operator()(
   }
 }
 
-template <typename DataType>
-void SchwarzschildVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void SchwarzschildVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<tnsr::i<DataType, 3>*> deriv_lapse,
     const gsl::not_null<Cache*> cache,
     ::Tags::deriv<gr::Tags::Lapse<DataType>, tmpl::size_t<3>,
@@ -710,8 +710,8 @@ void SchwarzschildVariables<DataType>::operator()(
   }
 }
 
-template <typename DataType>
-void SchwarzschildVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void SchwarzschildVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<tnsr::i<DataType, 3>*>
         lapse_times_conformal_factor_gradient,
     const gsl::not_null<Cache*> cache,
@@ -791,16 +791,16 @@ void SchwarzschildVariables<DataType>::operator()(
 // Set the background shift to zero in the decomposition:
 //   shift = shift_background + shift_excess
 // See docs of Xcts::Tags::ShiftExcess.
-template <typename DataType>
-void SchwarzschildVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void SchwarzschildVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<tnsr::I<DataType, 3>*> shift_background,
     const gsl::not_null<Cache*> /*cache*/,
     Xcts::Tags::ShiftBackground<DataType, 3, Frame::Inertial> /*meta*/) const {
   std::fill(shift_background->begin(), shift_background->end(), 0.);
 }
 
-template <typename DataType>
-void SchwarzschildVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void SchwarzschildVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<tnsr::iJ<DataType, 3>*> deriv_shift_background,
     const gsl::not_null<Cache*> /*cache*/,
     ::Tags::deriv<Xcts::Tags::ShiftBackground<DataType, 3, Frame::Inertial>,
@@ -808,8 +808,8 @@ void SchwarzschildVariables<DataType>::operator()(
   std::fill(deriv_shift_background->begin(), deriv_shift_background->end(), 0.);
 }
 
-template <typename DataType>
-void SchwarzschildVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void SchwarzschildVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<tnsr::II<DataType, 3, Frame::Inertial>*>
         longitudinal_shift_background_minus_dt_conformal_metric,
     const gsl::not_null<Cache*> /*cache*/,
@@ -819,8 +819,8 @@ void SchwarzschildVariables<DataType>::operator()(
             longitudinal_shift_background_minus_dt_conformal_metric->end(), 0.);
 }
 
-template <typename DataType>
-void SchwarzschildVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void SchwarzschildVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<tnsr::I<DataType, 3>*> shift_excess,
     const gsl::not_null<Cache*> cache,
     Xcts::Tags::ShiftExcess<DataType, 3, Frame::Inertial> /*meta*/) const {
@@ -869,8 +869,8 @@ void SchwarzschildVariables<DataType>::operator()(
   }
 }
 
-template <typename DataType>
-void SchwarzschildVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void SchwarzschildVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<tnsr::iJ<DataType, 3>*> deriv_shift_excess,
     const gsl::not_null<Cache*> cache,
     ::Tags::deriv<Xcts::Tags::ShiftExcess<DataType, 3, Frame::Inertial>,
@@ -946,8 +946,8 @@ void SchwarzschildVariables<DataType>::operator()(
   }
 }
 
-template <typename DataType>
-void SchwarzschildVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void SchwarzschildVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<tnsr::ii<DataType, 3>*> extrinsic_curvature,
     const gsl::not_null<Cache*> cache,
     gr::Tags::ExtrinsicCurvature<DataType, 3> /*meta*/) const {
@@ -1010,52 +1010,53 @@ void SchwarzschildVariables<DataType>::operator()(
   }
 }
 
-template <typename DataType>
-void SchwarzschildVariables<DataType>::operator()(
-    const gsl::not_null<Scalar<DataType>*> energy_density,
+template <typename DataType, int ConformalMatterScale>
+void SchwarzschildVariables<DataType, ConformalMatterScale>::operator()(
+    const gsl::not_null<Scalar<DataType>*> conformal_energy_density,
     const gsl::not_null<Cache*> /*cache*/,
     gr::Tags::Conformal<gr::Tags::EnergyDensity<DataType>,
                         ConformalMatterScale> /*meta*/) const {
-  std::fill(energy_density->begin(), energy_density->end(), 0.);
+  std::fill(conformal_energy_density->begin(), conformal_energy_density->end(),
+            0.);
 }
 
-template <typename DataType>
-void SchwarzschildVariables<DataType>::operator()(
-    const gsl::not_null<Scalar<DataType>*> stress_trace,
+template <typename DataType, int ConformalMatterScale>
+void SchwarzschildVariables<DataType, ConformalMatterScale>::operator()(
+    const gsl::not_null<Scalar<DataType>*> conformal_stress_trace,
     const gsl::not_null<Cache*> /*cache*/,
     gr::Tags::Conformal<gr::Tags::StressTrace<DataType>,
                         ConformalMatterScale> /*meta*/) const {
-  std::fill(stress_trace->begin(), stress_trace->end(), 0.);
+  std::fill(conformal_stress_trace->begin(), conformal_stress_trace->end(), 0.);
 }
 
-template <typename DataType>
-void SchwarzschildVariables<DataType>::operator()(
-    const gsl::not_null<tnsr::I<DataType, 3>*> momentum_density,
+template <typename DataType, int ConformalMatterScale>
+void SchwarzschildVariables<DataType, ConformalMatterScale>::operator()(
+    const gsl::not_null<tnsr::I<DataType, 3>*> conformal_momentum_density,
     const gsl::not_null<Cache*> /*cache*/,
     gr::Tags::Conformal<gr::Tags::MomentumDensity<DataType, 3>,
                         ConformalMatterScale> /*meta*/) const {
-  std::fill(momentum_density->begin(), momentum_density->end(), 0.);
+  std::fill(conformal_momentum_density->begin(),
+            conformal_momentum_density->end(), 0.);
 }
 
-template class SchwarzschildVariables<double>;
-template class SchwarzschildVariables<DataVector>;
+}  // namespace Xcts::Solutions::detail
 
-}  // namespace detail
+// Instantiate implementations for Schwarzschild variables and common variables
+#define DTYPE(data) BOOST_PP_TUPLE_ELEM(0, data)
+#define CONFORMAL_MATTER_SCALE(data) BOOST_PP_TUPLE_ELEM(1, data)
 
-PUP::able::PUP_ID Schwarzschild::my_PUP_ID = 0;  // NOLINT
+#define INSTANTIATE_CLASS(_, data)                                           \
+  template class Xcts::Solutions::detail::SchwarzschildVariables<            \
+      DTYPE(data), CONFORMAL_MATTER_SCALE(data)>;                            \
+  template class Xcts::Solutions::CommonVariables<                           \
+      DTYPE(data), typename Xcts::Solutions::detail::SchwarzschildVariables< \
+                       DTYPE(data), CONFORMAL_MATTER_SCALE(data)>::Cache>;   \
+  template class Xcts::AnalyticData::CommonVariables<                        \
+      DTYPE(data), typename Xcts::Solutions::detail::SchwarzschildVariables< \
+                       DTYPE(data), CONFORMAL_MATTER_SCALE(data)>::Cache>;
 
-}  // namespace Xcts::Solutions
+GENERATE_INSTANTIATIONS(INSTANTIATE_CLASS, (double, DataVector), (0, 6, 8))
 
-// Instantiate implementations for common variables
-template class Xcts::Solutions::CommonVariables<
-    double,
-    typename Xcts::Solutions::detail::SchwarzschildVariables<double>::Cache>;
-template class Xcts::Solutions::CommonVariables<
-    DataVector, typename Xcts::Solutions::detail::SchwarzschildVariables<
-                    DataVector>::Cache>;
-template class Xcts::AnalyticData::CommonVariables<
-    double,
-    typename Xcts::Solutions::detail::SchwarzschildVariables<double>::Cache>;
-template class Xcts::AnalyticData::CommonVariables<
-    DataVector, typename Xcts::Solutions::detail::SchwarzschildVariables<
-                    DataVector>::Cache>;
+#undef DTYPE
+#undef CONFORMAL_MATTER_SCALE
+#undef INSTANTIATE_CLASS

@@ -6,6 +6,7 @@
 #include <string>
 
 #include "Elliptic/Systems/Xcts/Geometry.hpp"
+#include "Framework/CheckWithRandomValues.hpp"
 #include "Framework/TestCreation.hpp"
 #include "Framework/TestHelpers.hpp"
 #include "Helpers/PointwiseFunctions/AnalyticSolutions/Xcts/VerifySolution.hpp"
@@ -14,13 +15,14 @@
 #include "PointwiseFunctions/AnalyticSolutions/Xcts/WrappedGr.hpp"
 
 namespace Xcts::Solutions {
+namespace {
 
-// [[Timeout, 20]]
-SPECTRE_TEST_CASE("Unit.PointwiseFunctions.AnalyticSolutions.Xcts.RotatingStar",
-                  "[PointwiseFunctions][Unit]") {
+template <int ConformalMatterScale>
+void test_solution() {
   register_derived_classes_with_charm<
       EquationsOfState::EquationOfState<true, 3>>();
-  using RotatingStar = WrappedGrMhd<RelativisticEuler::Solutions::RotatingStar>;
+  using RotatingStar = WrappedGrMhd<RelativisticEuler::Solutions::RotatingStar,
+                                    ConformalMatterScale>;
   const std::string rotns_filename = unit_test_src_path() +
                                      "/PointwiseFunctions/AnalyticSolutions/"
                                      "RelativisticEuler/RotatingStarId.dat";
@@ -51,10 +53,19 @@ SPECTRE_TEST_CASE("Unit.PointwiseFunctions.AnalyticSolutions.Xcts.RotatingStar",
           (fraction_of_star_radius + 0.01) * equatorial_radius;
       CAPTURE(inner_radius);
       CAPTURE(outer_radius);
-      TestHelpers::Xcts::Solutions::verify_solution<Xcts::Geometry::Curved, 0>(
+      TestHelpers::Xcts::Solutions::verify_solution<Xcts::Geometry::Curved,
+                                                    ConformalMatterScale>(
           solution, {{0., 0., 0.}}, inner_radius, outer_radius, 2.e-3);
     }
   }
 }
 
+// [[Timeout, 20]]
+SPECTRE_TEST_CASE("Unit.PointwiseFunctions.AnalyticSolutions.Xcts.RotatingStar",
+                  "[PointwiseFunctions][Unit]") {
+  INVOKE_TEST_FUNCTION(test_solution, (), (0, 6, 8));
+  INVOKE_TEST_FUNCTION(test_solution, (), (0, 6, 8));
+}
+
+}  // namespace
 }  // namespace Xcts::Solutions

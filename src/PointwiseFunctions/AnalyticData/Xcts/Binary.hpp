@@ -41,24 +41,30 @@ namespace Xcts::AnalyticData {
 
 namespace detail {
 
-template <typename DataType>
+template <typename DataType, int ConformalMatterScale>
 using BinaryVariablesCache = cached_temp_buffer_from_typelist<tmpl::append<
     common_tags<DataType>,
-    tmpl::list<gr::Tags::Conformal<gr::Tags::EnergyDensity<DataType>, 0>,
-               gr::Tags::Conformal<gr::Tags::StressTrace<DataType>, 0>,
-               gr::Tags::Conformal<gr::Tags::MomentumDensity<DataType, 3>, 0>,
+    tmpl::list<gr::Tags::Conformal<gr::Tags::EnergyDensity<DataType>,
+                                   ConformalMatterScale>,
+               gr::Tags::Conformal<gr::Tags::StressTrace<DataType>,
+                                   ConformalMatterScale>,
+               gr::Tags::Conformal<gr::Tags::MomentumDensity<DataType, 3>,
+                                   ConformalMatterScale>,
                // For initial guesses
                Tags::ConformalFactorMinusOne<DataType>,
                Tags::LapseTimesConformalFactorMinusOne<DataType>,
                Tags::ShiftExcess<DataType, 3, Frame::Inertial>>,
     hydro_tags<DataType>>>;
 
-template <typename DataType>
+template <typename DataType, int ConformalMatterScale>
 struct BinaryVariables
-    : CommonVariables<DataType, BinaryVariablesCache<DataType>> {
+    : CommonVariables<DataType,
+                      BinaryVariablesCache<DataType, ConformalMatterScale>> {
   static constexpr size_t Dim = 3;
-  using Cache = BinaryVariablesCache<DataType>;
-  using Base = CommonVariables<DataType, BinaryVariablesCache<DataType>>;
+  using Cache = BinaryVariablesCache<DataType, ConformalMatterScale>;
+  using Base =
+      CommonVariables<DataType,
+                      BinaryVariablesCache<DataType, ConformalMatterScale>>;
   using Base::operator();
 
   using superposed_tags = tmpl::append<
@@ -68,9 +74,12 @@ struct BinaryVariables
                         tmpl::size_t<Dim>, Frame::Inertial>,
           gr::Tags::TraceExtrinsicCurvature<DataType>,
           ::Tags::dt<gr::Tags::TraceExtrinsicCurvature<DataType>>,
-          gr::Tags::Conformal<gr::Tags::EnergyDensity<DataType>, 0>,
-          gr::Tags::Conformal<gr::Tags::StressTrace<DataType>, 0>,
-          gr::Tags::Conformal<gr::Tags::MomentumDensity<DataType, Dim>, 0>,
+          gr::Tags::Conformal<gr::Tags::EnergyDensity<DataType>,
+                              ConformalMatterScale>,
+          gr::Tags::Conformal<gr::Tags::StressTrace<DataType>,
+                              ConformalMatterScale>,
+          gr::Tags::Conformal<gr::Tags::MomentumDensity<DataType, Dim>,
+                              ConformalMatterScale>,
           Tags::ConformalFactorMinusOne<DataType>,
           Tags::LapseTimesConformalFactorMinusOne<DataType>,
           Tags::ShiftExcess<DataType, Dim, Frame::Inertial>>,
@@ -175,20 +184,24 @@ struct BinaryVariables
   void operator()(
       const gsl::not_null<Scalar<DataType>*> conformal_energy_density,
       const gsl::not_null<Cache*> cache,
-      gr::Tags::Conformal<gr::Tags::EnergyDensity<DataType>, 0> meta) const {
+      gr::Tags::Conformal<gr::Tags::EnergyDensity<DataType>,
+                          ConformalMatterScale>
+          meta) const {
     superposition<false>(conformal_energy_density, cache, meta);
   }
   void operator()(
       const gsl::not_null<Scalar<DataType>*> conformal_stress_trace,
       const gsl::not_null<Cache*> cache,
-      gr::Tags::Conformal<gr::Tags::StressTrace<DataType>, 0> meta) const {
+      gr::Tags::Conformal<gr::Tags::StressTrace<DataType>, ConformalMatterScale>
+          meta) const {
     superposition<false>(conformal_stress_trace, cache, meta);
   }
   void operator()(
       const gsl::not_null<tnsr::I<DataType, Dim>*> conformal_momentum_density,
       const gsl::not_null<Cache*> cache,
-      gr::Tags::Conformal<gr::Tags::MomentumDensity<DataType, Dim>, 0> meta)
-      const {
+      gr::Tags::Conformal<gr::Tags::MomentumDensity<DataType, Dim>,
+                          ConformalMatterScale>
+          meta) const {
     superposition<false>(conformal_momentum_density, cache, meta);
   }
   void operator()(
@@ -305,12 +318,15 @@ struct BinaryVariables
  * control the linear momentum of the system (see Eq. (28) in
  * \cite Ossokine2015yla).
  */
-template <typename IsolatedObjectBase, typename IsolatedObjectClasses>
+template <typename IsolatedObjectBase, typename IsolatedObjectClasses,
+          int ConformalMatterScale>
 class Binary : public elliptic::analytic_data::Background,
                public elliptic::analytic_data::InitialGuess {
  public:
   template <typename DataType>
-  using tags = typename detail::BinaryVariablesCache<DataType>::tags_list;
+  using tags =
+      typename detail::BinaryVariablesCache<DataType,
+                                            ConformalMatterScale>::tags_list;
 
   struct XCoords {
     static constexpr Options::String help =
@@ -363,6 +379,8 @@ class Binary : public elliptic::analytic_data::Background,
   static constexpr Options::String help =
       "Binary compact-object data in general relativity, constructed from "
       "superpositions of two isolated objects.";
+
+  static constexpr int conformal_matter_scale = ConformalMatterScale;
 
   Binary() = default;
   Binary(const Binary&) = delete;
@@ -458,7 +476,7 @@ class Binary : public elliptic::analytic_data::Background,
   double y_offset_{};
   double z_offset_{};
   std::array<std::unique_ptr<IsolatedObjectBase>, 2> superposed_objects_{};
-  Xcts::Solutions::Flatness flatness_{};
+  Xcts::Solutions::Flatness<ConformalMatterScale> flatness_{};
   double angular_velocity_ = std::numeric_limits<double>::signaling_NaN();
   double expansion_ = std::numeric_limits<double>::signaling_NaN();
   std::array<double, 3> linear_velocity_{};
@@ -483,7 +501,8 @@ class Binary : public elliptic::analytic_data::Background,
     // Possible optimization: Only retrieve those superposed tags from the
     // isolated solutions that are actually needed. This needs some dependency
     // logic, because some of the non-superposed tags depend on superposed tags.
-    using VarsComputer = detail::BinaryVariables<DataType>;
+    using VarsComputer =
+        detail::BinaryVariables<DataType, ConformalMatterScale>;
     using requested_superposed_tags = typename VarsComputer::superposed_tags;
     std::array<tuples::tagged_tuple_from_typelist<requested_superposed_tags>, 2>
         isolated_vars;
@@ -529,9 +548,10 @@ class Binary : public elliptic::analytic_data::Background,
 };
 
 /// \cond
-template <typename IsolatedObjectBase, typename IsolatedObjectClasses>
-PUP::able::PUP_ID Binary<IsolatedObjectBase, IsolatedObjectClasses>::my_PUP_ID =
-    0;  // NOLINT
+template <typename IsolatedObjectBase, typename IsolatedObjectClasses,
+          int ConformalMatterScale>
+PUP::able::PUP_ID Binary<IsolatedObjectBase, IsolatedObjectClasses,
+                         ConformalMatterScale>::my_PUP_ID = 0;  // NOLINT
 /// \endcond
 
 }  // namespace Xcts::AnalyticData

@@ -36,11 +36,12 @@ namespace {
 
 using TovCoordinates = RelativisticEuler::Solutions::TovCoordinates;
 
+template <int ConformalMatterScale>
 void test_solution(const TovCoordinates coord_system) {
   CAPTURE(coord_system);
   EquationsOfState::register_derived_with_charm();
   const auto created = TestHelpers::test_factory_creation<
-      elliptic::analytic_data::AnalyticSolution, TovStar>(
+      elliptic::analytic_data::AnalyticSolution, TovStar<ConformalMatterScale>>(
       "TovStar:\n"
       "  CentralDensity: 1.e-3\n"
       "  EquationOfState:\n"
@@ -49,8 +50,10 @@ void test_solution(const TovCoordinates coord_system) {
       "      PolytropicConstant: 1.\n"
       "  Coordinates: " +
       get_output(coord_system));
-  REQUIRE(dynamic_cast<const TovStar*>(created.get()) != nullptr);
-  const auto& solution = dynamic_cast<const TovStar&>(*created);
+  REQUIRE(dynamic_cast<const TovStar<ConformalMatterScale>*>(created.get()) !=
+          nullptr);
+  const auto& solution =
+      dynamic_cast<const TovStar<ConformalMatterScale>&>(*created);
   {
     INFO("Properties");
     const auto& radial_solution = solution.radial_solution();
@@ -70,8 +73,8 @@ void test_solution(const TovCoordinates coord_system) {
     const double total_mass = radial_solution.total_mass();
     CAPTURE(star_radius);
     CAPTURE(total_mass);
-    const Schwarzschild schwarzschild{total_mass,
-                                      SchwarzschildCoordinates::Isotropic};
+    const Schwarzschild<ConformalMatterScale> schwarzschild{
+        total_mass, SchwarzschildCoordinates::Isotropic};
     // Look at a cube just outside the star
     const Mesh<3> mesh{5, Spectral::Basis::Legendre,
                        Spectral::Quadrature::GaussLobatto};
@@ -88,7 +91,8 @@ void test_solution(const TovCoordinates coord_system) {
     const auto x = coord_map(logical_coords);
     const auto inv_jacobian = coord_map.inv_jacobian(logical_coords);
     // Check the TOV solution is identical to the Schwarzschild solution
-    using all_fields = typename TovStar::template tags<DataVector>;
+    using all_fields =
+        typename TovStar<ConformalMatterScale>::template tags<DataVector>;
     const auto tov_vars = variables_from_tagged_tuple(
         solution.variables(x, mesh, inv_jacobian, all_fields{}));
     const auto schwarzschild_vars = variables_from_tagged_tuple(
@@ -109,11 +113,11 @@ void test_solution(const TovCoordinates coord_system) {
       CAPTURE(outer_radius);
       if (coord_system == TovCoordinates::Isotropic) {
         TestHelpers::Xcts::Solutions::verify_solution<
-            Xcts::Geometry::FlatCartesian, 0>(
+            Xcts::Geometry::FlatCartesian, ConformalMatterScale>(
             solution, {{0., 0., 0.}}, inner_radius, outer_radius, 1.e-4);
       } else {
         TestHelpers::Xcts::Solutions::verify_solution<Xcts::Geometry::Curved,
-                                                      0>(
+                                                      ConformalMatterScale>(
             solution, {{0., 0., 0.}}, inner_radius, outer_radius, 1.e-4);
       }
     }
@@ -123,8 +127,9 @@ void test_solution(const TovCoordinates coord_system) {
 // [[Timeout, 20]]
 SPECTRE_TEST_CASE("Unit.PointwiseFunctions.AnalyticSolutions.Xcts.TovStar",
                   "[PointwiseFunctions][Unit]") {
-  test_solution(TovCoordinates::Schwarzschild);
-  test_solution(TovCoordinates::Isotropic);
+  INVOKE_TEST_FUNCTION(test_solution, (TovCoordinates::Schwarzschild),
+                       (0, 6, 8));
+  INVOKE_TEST_FUNCTION(test_solution, (TovCoordinates::Isotropic), (0, 6, 8));
 }
 
 }  // namespace

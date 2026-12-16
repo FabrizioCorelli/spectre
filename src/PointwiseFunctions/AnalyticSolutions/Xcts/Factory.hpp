@@ -15,21 +15,24 @@
 #include "PointwiseFunctions/AnalyticSolutions/Xcts/WrappedGr.hpp"
 #include "Utilities/TMPL.hpp"
 
-namespace Xcts {
 /// Analytic solutions of the XCTS equations
-namespace Solutions {
-using all_analytic_solutions =
-    tmpl::list<Flatness, WrappedGr<gr::Solutions::KerrSchild>,
-               WrappedGr<gr::Solutions::SphericalKerrSchild>, Schwarzschild,
-               WrappedGr<gr::Solutions::HarmonicSchwarzschild>, TovStar,
-               WrappedGrMhd<RelativisticEuler::Solutions::RotatingStar>,
-               // The following are only approximate solutions to the XCTS
-               // equations. We list them here (as opposed to AnalyticData) to
-               // avoid a cyclic dependency with the `WrappedGr` class, and also
-               // for convenience: by treating them as analytic solutions we can
-               // easily measure the difference between the approximate
-               // (analytic) solution and the numerical solution.
-               WrappedGrMhd<grmhd::AnalyticData::CcsnCollapse>,
-               WrappedGrMhd<grmhd::AnalyticData::MagnetizedTovStar>>;
-}  // namespace Solutions
-}  // namespace Xcts
+namespace Xcts::Solutions {
+template <int ConformalMatterScale>
+using all_analytic_solutions = tmpl::list<
+    Flatness<ConformalMatterScale>,
+    WrappedGr<gr::Solutions::KerrSchild, ConformalMatterScale>,
+    WrappedGr<gr::Solutions::SphericalKerrSchild, ConformalMatterScale>,
+    Schwarzschild<ConformalMatterScale>,
+    WrappedGr<gr::Solutions::HarmonicSchwarzschild, ConformalMatterScale>,
+    TovStar<ConformalMatterScale>,
+    WrappedGrMhd<RelativisticEuler::Solutions::RotatingStar,
+                 ConformalMatterScale>,
+    // The following are only approximate solutions to the XCTS
+    // equations. We list them here (as opposed to AnalyticData) to
+    // avoid a cyclic dependency with the `WrappedGr` class, and also
+    // for convenience: by treating them as analytic solutions we can
+    // easily measure the difference between the approximate
+    // (analytic) solution and the numerical solution.
+    WrappedGrMhd<grmhd::AnalyticData::CcsnCollapse, ConformalMatterScale>,
+    WrappedGrMhd<grmhd::AnalyticData::MagnetizedTovStar, ConformalMatterScale>>;
+}  // namespace Xcts::Solutions

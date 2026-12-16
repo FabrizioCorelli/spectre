@@ -19,7 +19,10 @@
 namespace Xcts::Solutions {
 namespace {
 
-using SphericalKerr = WrappedGr<gr::Solutions::SphericalKerrSchild>;
+// We test only one value of the conformal factor since the source terms vanish
+constexpr int conformal_matter_scale = 8;
+using SphericalKerr =
+    WrappedGr<gr::Solutions::SphericalKerrSchild, conformal_matter_scale>;
 
 void test_solution(const double mass, const std::array<double, 3> spin,
                    const std::array<double, 3>& center,
@@ -46,7 +49,8 @@ void test_solution(const double mass, const std::array<double, 3> spin,
   }
   {
     INFO("Verify the solution solves the XCTS system");
-    TestHelpers::Xcts::Solutions::verify_solution<Xcts::Geometry::Curved, 0>(
+    TestHelpers::Xcts::Solutions::verify_solution<Xcts::Geometry::Curved,
+                                                  conformal_matter_scale>(
         solution, center, 2. * mass, 6. * mass, 1.e-5);
   }
 }

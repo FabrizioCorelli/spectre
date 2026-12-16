@@ -17,10 +17,14 @@ namespace Xcts::Solutions {
 
 SPECTRE_TEST_CASE("Unit.PointwiseFunctions.AnalyticSolutions.Xcts.Flatness",
                   "[PointwiseFunctions][Unit]") {
+  constexpr int conformal_matter_scale = 8;
   const auto created = TestHelpers::test_factory_creation<
-      elliptic::analytic_data::AnalyticSolution, Flatness>("Flatness");
-  REQUIRE(dynamic_cast<const Flatness*>(created.get()) != nullptr);
-  const auto& solution = dynamic_cast<const Flatness&>(*created);
+      elliptic::analytic_data::AnalyticSolution,
+      Flatness<conformal_matter_scale>>("Flatness");
+  REQUIRE(dynamic_cast<const Flatness<conformal_matter_scale>*>(
+              created.get()) != nullptr);
+  const auto& solution =
+      dynamic_cast<const Flatness<conformal_matter_scale>&>(*created);
   {
     INFO("Semantics");
     test_serialization(solution);
@@ -31,8 +35,8 @@ SPECTRE_TEST_CASE("Unit.PointwiseFunctions.AnalyticSolutions.Xcts.Flatness",
   {
     INFO("Verify the solution solves the XCTS equations");
     TestHelpers::Xcts::Solutions::verify_solution<Xcts::Geometry::FlatCartesian,
-                                                  0>(solution, {{0., 0., 0.}},
-                                                     0., 1., 1.e-13);
+                                                  conformal_matter_scale>(
+        solution, {{0., 0., 0.}}, 0., 1., 1.e-13);
   }
 }
 

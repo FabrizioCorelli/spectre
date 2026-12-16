@@ -47,22 +47,27 @@ using gr_solution_vars =
                              Frame::Inertial>,
                gr::Tags::ExtrinsicCurvature<DataType, Dim>>;
 
-template <typename DataType>
-using WrappedGrVariablesCache =
-    cached_temp_buffer_from_typelist<tmpl::push_back<
-        common_tags<DataType>,
-        hydro::Tags::MagneticFieldDotSpatialVelocity<DataType>,
-        hydro::Tags::ComovingMagneticFieldSquared<DataType>,
-        gr::Tags::Conformal<gr::Tags::EnergyDensity<DataType>, 0>,
-        gr::Tags::Conformal<gr::Tags::StressTrace<DataType>, 0>,
-        gr::Tags::Conformal<gr::Tags::MomentumDensity<DataType, 3>, 0>>>;
+template <typename DataType, int ConformalMatterScale>
+using WrappedGrVariablesCache = cached_temp_buffer_from_typelist<
+    tmpl::push_back<common_tags<DataType>,
+                    hydro::Tags::MagneticFieldDotSpatialVelocity<DataType>,
+                    hydro::Tags::ComovingMagneticFieldSquared<DataType>,
+                    gr::Tags::Conformal<gr::Tags::EnergyDensity<DataType>,
+                                        ConformalMatterScale>,
+                    gr::Tags::Conformal<gr::Tags::StressTrace<DataType>,
+                                        ConformalMatterScale>,
+                    gr::Tags::Conformal<gr::Tags::MomentumDensity<DataType, 3>,
+                                        ConformalMatterScale>>>;
 
-template <typename DataType, bool HasMhd>
+template <typename DataType, int ConformalMatterScale, bool HasMhd>
 struct WrappedGrVariables
-    : CommonVariables<DataType, WrappedGrVariablesCache<DataType>> {
+    : CommonVariables<DataType,
+                      WrappedGrVariablesCache<DataType, ConformalMatterScale>> {
   static constexpr size_t Dim = 3;
-  using Cache = WrappedGrVariablesCache<DataType>;
-  using Base = CommonVariables<DataType, WrappedGrVariablesCache<DataType>>;
+  using Cache = WrappedGrVariablesCache<DataType, ConformalMatterScale>;
+  using Base =
+      CommonVariables<DataType,
+                      WrappedGrVariablesCache<DataType, ConformalMatterScale>>;
   using Base::operator();
 
   WrappedGrVariables(
@@ -194,18 +199,19 @@ struct WrappedGrVariables
       gsl::not_null<Scalar<DataType>*> comoving_magnetic_field_squared,
       gsl::not_null<Cache*> cache,
       hydro::Tags::ComovingMagneticFieldSquared<DataType> /*meta*/) const;
-  void operator()(
-      gsl::not_null<Scalar<DataType>*> energy_density,
-      gsl::not_null<Cache*> cache,
-      gr::Tags::Conformal<gr::Tags::EnergyDensity<DataType>, 0> /*meta*/) const;
-  void operator()(
-      gsl::not_null<Scalar<DataType>*> stress_trace,
-      gsl::not_null<Cache*> cache,
-      gr::Tags::Conformal<gr::Tags::StressTrace<DataType>, 0> /*meta*/) const;
-  void operator()(gsl::not_null<tnsr::I<DataType, Dim>*> momentum_density,
+  void operator()(gsl::not_null<Scalar<DataType>*> conformal_energy_density,
                   gsl::not_null<Cache*> cache,
-                  gr::Tags::Conformal<gr::Tags::MomentumDensity<DataType, Dim>,
-                                      0> /*meta*/) const;
+                  gr::Tags::Conformal<gr::Tags::EnergyDensity<DataType>,
+                                      ConformalMatterScale> /*meta*/) const;
+  void operator()(gsl::not_null<Scalar<DataType>*> conformal_stress_trace,
+                  gsl::not_null<Cache*> cache,
+                  gr::Tags::Conformal<gr::Tags::StressTrace<DataType>,
+                                      ConformalMatterScale> /*meta*/) const;
+  void operator()(
+      gsl::not_null<tnsr::I<DataType, Dim>*> conformal_momentum_density,
+      gsl::not_null<Cache*> cache,
+      gr::Tags::Conformal<gr::Tags::MomentumDensity<DataType, Dim>,
+                          ConformalMatterScale> /*meta*/) const;
 };
 
 }  // namespace detail
@@ -269,10 +275,11 @@ struct WrappedGrVariables
  * source terms to zero.
  */
 
-template <typename GrSolution, bool HasMhd = false>
+template <typename GrSolution, int ConformalMatterScale = 0,
+          bool HasMhd = false>
 class WrappedGr;
 
-template <typename GrSolution, bool HasMhd>
+template <typename GrSolution, int ConformalMatterScale, bool HasMhd>
 class WrappedGr : public elliptic::analytic_data::AnalyticSolution {
  public:
   static constexpr size_t Dim = 3;
@@ -280,6 +287,8 @@ class WrappedGr : public elliptic::analytic_data::AnalyticSolution {
   using options = typename GrSolution::options;
   static constexpr Options::String help = GrSolution::help;
   static std::string name() { return pretty_type::name<GrSolution>(); }
+
+  static constexpr int conformal_matter_scale = ConformalMatterScale;
 
   WrappedGr() = default;
   WrappedGr(const WrappedGr&) = default;
@@ -358,7 +367,8 @@ class WrappedGr : public elliptic::analytic_data::AnalyticSolution {
         hydro_solution = gr_solution_.variables(x, hydro_tags<DataType>{});
       }
     }
-    using VarsComputer = detail::WrappedGrVariables<DataType, HasMhd>;
+    using VarsComputer =
+        detail::WrappedGrVariables<DataType, ConformalMatterScale, HasMhd>;
     const size_t num_points = get_size(*x.begin());
     typename VarsComputer::Cache cache{num_points};
     VarsComputer computer{mesh, inv_jacobian, x, gr_solution, hydro_solution};
@@ -383,21 +393,23 @@ class WrappedGr : public elliptic::analytic_data::AnalyticSolution {
     return {get_var(RequestedTags{})...};
   }
 
-  friend bool operator==(const WrappedGr<GrSolution, HasMhd>& lhs,
-                         const WrappedGr<GrSolution, HasMhd>& rhs) {
+  friend bool operator==(
+      const WrappedGr<GrSolution, ConformalMatterScale, HasMhd>& lhs,
+      const WrappedGr<GrSolution, ConformalMatterScale, HasMhd>& rhs) {
     return lhs.gr_solution_ == rhs.gr_solution_;
   }
 
   GrSolution gr_solution_;
 };
 
-template <typename GrSolution, bool HasMhd>
-inline bool operator!=(const WrappedGr<GrSolution, HasMhd>& lhs,
-                       const WrappedGr<GrSolution, HasMhd>& rhs) {
+template <typename GrSolution, int ConformalMatterScale, bool HasMhd>
+inline bool operator!=(
+    const WrappedGr<GrSolution, ConformalMatterScale, HasMhd>& lhs,
+    const WrappedGr<GrSolution, ConformalMatterScale, HasMhd>& rhs) {
   return not(lhs == rhs);
 }
 
-template <typename GrMhdSolution>
-using WrappedGrMhd = WrappedGr<GrMhdSolution, true>;
+template <typename GrMhdSolution, int ConformalMatterScale>
+using WrappedGrMhd = WrappedGr<GrMhdSolution, ConformalMatterScale, true>;
 
 }  // namespace Xcts::Solutions

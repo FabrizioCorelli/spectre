@@ -25,13 +25,14 @@
 #include "Utilities/ConstantExpressions.hpp"
 #include "Utilities/EqualWithinRoundoff.hpp"
 #include "Utilities/ErrorHandling/Assert.hpp"
+#include "Utilities/GenerateInstantiations.hpp"
 #include "Utilities/Gsl.hpp"
 #include "Utilities/Serialization/PupStlCpp17.hpp"
 
 namespace Xcts::BoundaryConditions {
 
-template <Xcts::Geometry ConformalGeometry>
-ApparentHorizon<ConformalGeometry>::ApparentHorizon(
+template <Xcts::Geometry ConformalGeometry, int ConformalMatterScale>
+ApparentHorizon<ConformalGeometry, ConformalMatterScale>::ApparentHorizon(
     std::array<double, 3> center, std::array<double, 3> rotation,
     std::optional<std::unique_ptr<elliptic::analytic_data::InitialGuess>>
         solution_for_lapse,
@@ -105,6 +106,7 @@ void normal_gradient_term_curved(
 
 // Compute the expansion Theta = m^ij (D_i s_j - K_ij) and the shift-correction
 // epsilon = shift_orthogonal - lapse of an analytic solution
+template <int ConformalMatterScale>
 void negative_expansion_quantities(
     const gsl::not_null<Scalar<DataVector>*> expansion,
     const gsl::not_null<Scalar<DataVector>*> beta_orthogonal_correction,
@@ -119,12 +121,12 @@ void negative_expansion_quantities(
                                tmpl::size_t<3>, Frame::Inertial>,
                  gr::Tags::Lapse<DataVector>, gr::Tags::Shift<DataVector, 3>,
                  gr::Tags::ExtrinsicCurvature<DataVector, 3>>;
-  const auto solution_vars =
-      call_with_dynamic_type<tuples::tagged_tuple_from_typelist<analytic_tags>,
-                             Xcts::Solutions::all_analytic_solutions>(
-          solution.get(), [&x](const auto* const local_solution) {
-            return local_solution->variables(x, analytic_tags{});
-          });
+  const auto solution_vars = call_with_dynamic_type<
+      tuples::tagged_tuple_from_typelist<analytic_tags>,
+      Xcts::Solutions::all_analytic_solutions<ConformalMatterScale>>(
+      solution.get(), [&x](const auto* const local_solution) {
+        return local_solution->variables(x, analytic_tags{});
+      });
   const auto& inv_spatial_metric =
       get<gr::Tags::InverseSpatialMetric<DataVector, 3>>(solution_vars);
   const auto& deriv_spatial_metric =
@@ -189,7 +191,7 @@ void negative_expansion_quantities(
   get(*beta_orthogonal_correction) -= get(lapse);
 }
 
-template <Xcts::Geometry ConformalGeometry>
+template <Xcts::Geometry ConformalGeometry, int ConformalMatterScale>
 void apparent_horizon_impl(
     const gsl::not_null<Scalar<DataVector>*> conformal_factor_minus_one,
     const gsl::not_null<Scalar<DataVector>*>
@@ -250,7 +252,7 @@ void apparent_horizon_impl(
       get<::Tags::TempScalar<3>>(buffer);
   Scalar<DataVector>& beta_orthogonal = get<::Tags::TempScalar<1>>(buffer);
   if (solution_for_negative_expansion.has_value()) {
-    negative_expansion_quantities(
+    negative_expansion_quantities<ConformalMatterScale>(
         make_not_null(&expansion_of_solution), make_not_null(&beta_orthogonal),
         *solution_for_negative_expansion, x, face_normal, face_normal_magnitude,
         deriv_unnormalized_face_normal);
@@ -326,9 +328,10 @@ void apparent_horizon_impl(
 
   // Lapse
   if (solution_for_lapse.has_value()) {
-    using Binary =
-        Xcts::AnalyticData::Binary<elliptic::analytic_data::AnalyticSolution,
-                                   Xcts::Solutions::all_analytic_solutions>;
+    using Binary = Xcts::AnalyticData::Binary<
+        elliptic::analytic_data::AnalyticSolution,
+        Xcts::Solutions::all_analytic_solutions<ConformalMatterScale>,
+        ConformalMatterScale>;
     // Evaluate isolated solutions at coordinates centered on the excision, but
     // evaluate the superposed binary data at the original coordinates
     const bool evaluate_centered =
@@ -336,7 +339,9 @@ void apparent_horizon_impl(
         nullptr;
     *lapse_times_conformal_factor_minus_one = call_with_dynamic_type<
         Scalar<DataVector>,
-        tmpl::push_back<Xcts::Solutions::all_analytic_solutions, Binary>>(
+        tmpl::push_back<
+            Xcts::Solutions::all_analytic_solutions<ConformalMatterScale>,
+            Binary>>(
         solution_for_lapse.value().get(),
         [&evaluate_centered, &x,
          &x_offcenter](const auto* const local_solution) {
@@ -351,7 +356,7 @@ void apparent_horizon_impl(
   }
 }
 
-template <Xcts::Geometry ConformalGeometry>
+template <Xcts::Geometry ConformalGeometry, int ConformalMatterScale>
 void linearized_apparent_horizon_impl(
     const gsl::not_null<Scalar<DataVector>*> conformal_factor_correction,
     const gsl::not_null<Scalar<DataVector>*>
@@ -400,11 +405,11 @@ void linearized_apparent_horizon_impl(
     get<0>(x) -= center[0];
     get<1>(x) -= center[1];
     get<2>(x) -= center[2];
-    negative_expansion_quantities(make_not_null(&expansion_of_solution),
-                                  make_not_null(&beta_orthogonal_correction),
-                                  *solution_for_negative_expansion, x,
-                                  face_normal, face_normal_magnitude,
-                                  deriv_unnormalized_face_normal);
+    negative_expansion_quantities<ConformalMatterScale>(
+        make_not_null(&expansion_of_solution),
+        make_not_null(&beta_orthogonal_correction),
+        *solution_for_negative_expansion, x, face_normal, face_normal_magnitude,
+        deriv_unnormalized_face_normal);
   }
 
   tnsr::I<DataVector, 3>& face_normal_raised = get<::Tags::TempI<0, 3>>(buffer);
@@ -506,8 +511,8 @@ void linearized_apparent_horizon_impl(
 }
 }  // namespace
 
-template <Xcts::Geometry ConformalGeometry>
-void ApparentHorizon<ConformalGeometry>::apply(
+template <Xcts::Geometry ConformalGeometry, int ConformalMatterScale>
+void ApparentHorizon<ConformalGeometry, ConformalMatterScale>::apply(
     const gsl::not_null<Scalar<DataVector>*> conformal_factor_minus_one,
     const gsl::not_null<Scalar<DataVector>*>
         lapse_times_conformal_factor_minus_one,
@@ -527,7 +532,7 @@ void ApparentHorizon<ConformalGeometry>::apply(
     const Scalar<DataVector>& extrinsic_curvature_trace,
     const tnsr::I<DataVector, 3>& shift_background,
     const tnsr::II<DataVector, 3>& longitudinal_shift_background) const {
-  apparent_horizon_impl<ConformalGeometry>(
+  apparent_horizon_impl<ConformalGeometry, ConformalMatterScale>(
       conformal_factor_minus_one, lapse_times_conformal_factor_minus_one,
       shift_excess, n_dot_conformal_factor_gradient,
       n_dot_lapse_times_conformal_factor_gradient,
@@ -538,8 +543,8 @@ void ApparentHorizon<ConformalGeometry>::apply(
       longitudinal_shift_background, std::nullopt, std::nullopt);
 }
 
-template <Xcts::Geometry ConformalGeometry>
-void ApparentHorizon<ConformalGeometry>::apply(
+template <Xcts::Geometry ConformalGeometry, int ConformalMatterScale>
+void ApparentHorizon<ConformalGeometry, ConformalMatterScale>::apply(
     const gsl::not_null<Scalar<DataVector>*> conformal_factor_minus_one,
     const gsl::not_null<Scalar<DataVector>*>
         lapse_times_conformal_factor_minus_one,
@@ -561,7 +566,7 @@ void ApparentHorizon<ConformalGeometry>::apply(
     const tnsr::II<DataVector, 3>& longitudinal_shift_background,
     const tnsr::II<DataVector, 3>& inv_conformal_metric,
     const tnsr::Ijj<DataVector, 3>& conformal_christoffel_second_kind) const {
-  apparent_horizon_impl<ConformalGeometry>(
+  apparent_horizon_impl<ConformalGeometry, ConformalMatterScale>(
       conformal_factor_minus_one, lapse_times_conformal_factor_minus_one,
       shift_excess, n_dot_conformal_factor_gradient,
       n_dot_lapse_times_conformal_factor_gradient,
@@ -573,8 +578,8 @@ void ApparentHorizon<ConformalGeometry>::apply(
       conformal_christoffel_second_kind);
 }
 
-template <Xcts::Geometry ConformalGeometry>
-void ApparentHorizon<ConformalGeometry>::apply_linearized(
+template <Xcts::Geometry ConformalGeometry, int ConformalMatterScale>
+void ApparentHorizon<ConformalGeometry, ConformalMatterScale>::apply_linearized(
     const gsl::not_null<Scalar<DataVector>*> conformal_factor_correction,
     const gsl::not_null<Scalar<DataVector>*>
         lapse_times_conformal_factor_correction,
@@ -598,7 +603,7 @@ void ApparentHorizon<ConformalGeometry>::apply_linearized(
     const Scalar<DataVector>& conformal_factor_minus_one,
     const Scalar<DataVector>& lapse_times_conformal_factor_minus_one,
     const tnsr::I<DataVector, 3>& n_dot_longitudinal_shift_excess) const {
-  linearized_apparent_horizon_impl<ConformalGeometry>(
+  linearized_apparent_horizon_impl<ConformalGeometry, ConformalMatterScale>(
       conformal_factor_correction, lapse_times_conformal_factor_correction,
       shift_excess_correction, n_dot_conformal_factor_gradient_correction,
       n_dot_lapse_times_conformal_factor_gradient_correction,
@@ -610,8 +615,8 @@ void ApparentHorizon<ConformalGeometry>::apply_linearized(
       n_dot_longitudinal_shift_excess, std::nullopt, std::nullopt);
 }
 
-template <Xcts::Geometry ConformalGeometry>
-void ApparentHorizon<ConformalGeometry>::apply_linearized(
+template <Xcts::Geometry ConformalGeometry, int ConformalMatterScale>
+void ApparentHorizon<ConformalGeometry, ConformalMatterScale>::apply_linearized(
     const gsl::not_null<Scalar<DataVector>*> conformal_factor_correction,
     const gsl::not_null<Scalar<DataVector>*>
         lapse_times_conformal_factor_correction,
@@ -637,7 +642,7 @@ void ApparentHorizon<ConformalGeometry>::apply_linearized(
     const tnsr::I<DataVector, 3>& n_dot_longitudinal_shift_excess,
     const tnsr::II<DataVector, 3>& inv_conformal_metric,
     const tnsr::Ijj<DataVector, 3>& conformal_christoffel_second_kind) const {
-  linearized_apparent_horizon_impl<ConformalGeometry>(
+  linearized_apparent_horizon_impl<ConformalGeometry, ConformalMatterScale>(
       conformal_factor_correction, lapse_times_conformal_factor_correction,
       shift_excess_correction, n_dot_conformal_factor_gradient_correction,
       n_dot_lapse_times_conformal_factor_gradient_correction,
@@ -650,18 +655,32 @@ void ApparentHorizon<ConformalGeometry>::apply_linearized(
       conformal_christoffel_second_kind);
 }
 
-template <Xcts::Geometry ConformalGeometry>
-void ApparentHorizon<ConformalGeometry>::pup(PUP::er& p) {
+template <Xcts::Geometry ConformalGeometry, int ConformalMatterScale>
+void ApparentHorizon<ConformalGeometry, ConformalMatterScale>::pup(PUP::er& p) {
   p | center_;
   p | rotation_;
   p | solution_for_lapse_;
   p | solution_for_negative_expansion_;
 }
 
-template <Xcts::Geometry ConformalGeometry>
-PUP::able::PUP_ID ApparentHorizon<ConformalGeometry>::my_PUP_ID = 0;  // NOLINT
-
-template class ApparentHorizon<Xcts::Geometry::FlatCartesian>;
-template class ApparentHorizon<Xcts::Geometry::Curved>;
+template <Xcts::Geometry ConformalGeometry, int ConformalMatterScale>
+PUP::able::PUP_ID
+    ApparentHorizon<ConformalGeometry, ConformalMatterScale>::my_PUP_ID =
+        0;  // NOLINT
 
 }  // namespace Xcts::BoundaryConditions
+
+#define CONFORMAL_GEOMETRY(data) BOOST_PP_TUPLE_ELEM(0, data)
+#define CONFORMAL_MATTER_SCALE(data) BOOST_PP_TUPLE_ELEM(1, data)
+
+#define INSTANTIATE_CLASS(_, data)                          \
+  template class Xcts::BoundaryConditions::ApparentHorizon< \
+      CONFORMAL_GEOMETRY(data), CONFORMAL_MATTER_SCALE(data)>;
+
+GENERATE_INSTANTIATIONS(INSTANTIATE_CLASS,
+                        (Xcts::Geometry::FlatCartesian, Xcts::Geometry::Curved),
+                        (0, 6, 8))
+
+#undef INSTANTIATE_CLASS
+#undef CONFORMAL_MATTER_SCALE
+#undef CONFORMAL_GEOMETRY

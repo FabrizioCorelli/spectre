@@ -173,6 +173,9 @@ struct SpacetimeQuantitiesComputer {
                   gr::Tags::MomentumConstraint<DataVector, 3> /*meta*/) const;
 
   // NOLINTBEGIN(cppcoreguidelines-avoid-const-or-ref-data-members)
+  // Source terms
+  const Scalar<DataVector>& energy_density;
+  const tnsr::I<DataVector, 3>& momentum_density;
   // XCTS variables
   const Scalar<DataVector>& conformal_factor_minus_one;
   const Scalar<DataVector>& lapse_times_conformal_factor_minus_one;
@@ -194,8 +197,6 @@ struct SpacetimeQuantitiesComputer {
       longitudinal_shift_background_minus_dt_conformal_metric;
   const tnsr::I<DataVector, 3>&
       div_longitudinal_shift_background_minus_dt_conformal_metric;
-  const Scalar<DataVector>& energy_density;
-  const tnsr::I<DataVector, 3>& momentum_density;
   // Grid
   const Mesh<3>& mesh;
   const InverseJacobian<DataVector, 3, Frame::ElementLogical, Frame::Inertial>&
@@ -206,11 +207,16 @@ struct SpacetimeQuantitiesComputer {
 namespace Tags {
 /// Compute tag for the 3+1 quantities `Tags` from XCTS variables. The `Tags`
 /// can be any subset of the tags supported by `Xcts::SpacetimeQuantities`.
-template <typename Tags>
+template <int ConformalMatterScale, typename Tags>
 struct SpacetimeQuantitiesCompute : ::Tags::Variables<Tags>, db::ComputeTag {
   using base = ::Tags::Variables<Tags>;
   using argument_tags = tmpl::list<
-      domain::Tags::Mesh<3>, ConformalFactorMinusOne<DataVector>,
+      domain::Tags::Mesh<3>,
+      gr::Tags::Conformal<gr::Tags::EnergyDensity<DataVector>,
+                          ConformalMatterScale>,
+      gr::Tags::Conformal<gr::Tags::MomentumDensity<DataVector, 3>,
+                          ConformalMatterScale>,
+      ConformalFactorMinusOne<DataVector>,
       LapseTimesConformalFactorMinusOne<DataVector>,
       ShiftExcess<DataVector, 3, Frame::Inertial>,
       ConformalMetric<DataVector, 3, Frame::Inertial>,
@@ -232,19 +238,37 @@ struct SpacetimeQuantitiesCompute : ::Tags::Variables<Tags>, db::ComputeTag {
                                                         Frame::Inertial>,
       ::Tags::div<LongitudinalShiftBackgroundMinusDtConformalMetric<
           DataVector, 3, Frame::Inertial>>,
-      gr::Tags::Conformal<gr::Tags::EnergyDensity<DataVector>, 0>,
-      gr::Tags::Conformal<gr::Tags::MomentumDensity<DataVector, 3>, 0>,
       domain::Tags::Mesh<3>,
       domain::Tags::InverseJacobian<3, Frame::ElementLogical, Frame::Inertial>>;
   template <typename... Args>
-  static void function(const gsl::not_null<typename base::type*> result,
-                       const Mesh<3>& mesh, const Args&... args) {
+  static void function(
+      const gsl::not_null<typename base::type*> result, const Mesh<3>& mesh,
+      const Scalar<DataVector>& conformal_energy_density,
+      const tnsr::I<DataVector, 3, Frame::Inertial>& conformal_momentum_density,
+      const Scalar<DataVector>& conformal_factor_minus_one,
+      const Args&... args) {
     const size_t num_points = mesh.number_of_grid_points();
     if (result->number_of_grid_points() != num_points) {
       result->initialize(num_points);
     }
+
+    Scalar<DataVector> energy_density;
+    tnsr::I<DataVector, 3> momentum_density;
+    if constexpr (ConformalMatterScale == 0) {
+      energy_density = conformal_energy_density;
+      momentum_density = conformal_momentum_density;
+    } else {
+      energy_density = tenex::evaluate(
+          conformal_energy_density() /
+          pow<ConformalMatterScale>(conformal_factor_minus_one() + 1.));
+      momentum_density = tenex::evaluate<ti::I>(
+          conformal_momentum_density(ti::I) /
+          pow<ConformalMatterScale>(conformal_factor_minus_one() + 1.));
+    }
+
     SpacetimeQuantities spacetime_quantities{num_points};
-    const SpacetimeQuantitiesComputer computer{args...};
+    const SpacetimeQuantitiesComputer computer{
+        energy_density, momentum_density, conformal_factor_minus_one, args...};
     tmpl::for_each<Tags>(
         [&spacetime_quantities, &computer, &result](const auto tag_v) {
           using tag = tmpl::type_from<std::decay_t<decltype(tag_v)>>;

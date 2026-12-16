@@ -98,7 +98,7 @@ namespace Xcts::BoundaryConditions {
  * optimization might be to pre-compute the negative-expansion quantities at
  * initialization time and store them in the DataBox.
  */
-template <Xcts::Geometry ConformalGeometry>
+template <Xcts::Geometry ConformalGeometry, int ConformalMatterScale>
 class ApparentHorizon
     : public elliptic::BoundaryConditions::BoundaryCondition<3> {
  private:

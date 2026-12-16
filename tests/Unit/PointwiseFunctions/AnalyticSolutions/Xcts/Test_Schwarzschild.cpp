@@ -27,6 +27,10 @@
 namespace Xcts::Solutions {
 namespace {
 
+// We test only one choice of the conformal scaling of the matter since the
+// source terms vanish
+constexpr int conformal_matter_scale = 8;
+
 using py_test_tags = tmpl::list<
     Tags::ConformalFactor<DataVector>,
     Tags::LapseTimesConformalFactor<DataVector>,
@@ -51,19 +55,24 @@ using py_test_tags = tmpl::list<
     Tags::ShiftBackground<DataVector, 3, Frame::Inertial>,
     Tags::LongitudinalShiftBackgroundMinusDtConformalMetric<DataVector, 3,
                                                             Frame::Inertial>,
-    gr::Tags::Conformal<gr::Tags::EnergyDensity<DataVector>, 0>,
-    gr::Tags::Conformal<gr::Tags::StressTrace<DataVector>, 0>,
-    gr::Tags::Conformal<gr::Tags::MomentumDensity<DataVector, 3>, 0>,
+    gr::Tags::Conformal<gr::Tags::EnergyDensity<DataVector>,
+                        conformal_matter_scale>,
+    gr::Tags::Conformal<gr::Tags::StressTrace<DataVector>,
+                        conformal_matter_scale>,
+    gr::Tags::Conformal<gr::Tags::MomentumDensity<DataVector, 3>,
+                        conformal_matter_scale>,
     gr::Tags::Lapse<DataVector>, gr::Tags::Shift<DataVector, 3>,
     Tags::ShiftDotDerivExtrinsicCurvatureTrace<DataVector>,
     Tags::LongitudinalShiftMinusDtConformalMetricSquare<DataVector>,
     Tags::LongitudinalShiftMinusDtConformalMetricOverLapseSquare<DataVector>>;
 
-struct SchwarzschildProxy : Xcts::Solutions::Schwarzschild {
-  using Xcts::Solutions::Schwarzschild::Schwarzschild;
+struct SchwarzschildProxy
+    : Xcts::Solutions::Schwarzschild<conformal_matter_scale> {
+  using Xcts::Solutions::Schwarzschild<conformal_matter_scale>::Schwarzschild;
   tuples::tagged_tuple_from_typelist<py_test_tags> py_test_variables(
       const tnsr::I<DataVector, 3, Frame::Inertial>& x) const {
-    return Xcts::Solutions::Schwarzschild::variables(x, py_test_tags{});
+    return Xcts::Solutions::Schwarzschild<conformal_matter_scale>::variables(
+        x, py_test_tags{});
   }
 };
 
@@ -76,9 +85,12 @@ void test_solution(const double mass,
   CAPTURE(mass);
   CAPTURE(coords);
   const auto created = TestHelpers::test_factory_creation<
-      elliptic::analytic_data::AnalyticSolution, Schwarzschild>(options_string);
-  REQUIRE(dynamic_cast<const Schwarzschild*>(created.get()) != nullptr);
-  const auto& solution = dynamic_cast<const Schwarzschild&>(*created);
+      elliptic::analytic_data::AnalyticSolution,
+      Schwarzschild<conformal_matter_scale>>(options_string);
+  REQUIRE(dynamic_cast<const Schwarzschild<conformal_matter_scale>*>(
+              created.get()) != nullptr);
+  const auto& solution =
+      dynamic_cast<const Schwarzschild<conformal_matter_scale>&>(*created);
   {
     INFO("Properties");
     CHECK(solution.mass() == mass);
@@ -140,7 +152,7 @@ void test_solution(const double mass,
     const double inner_radius = expected_radius_at_horizon;
     const double outer_radius = 3. * expected_radius_at_horizon;
     TestHelpers::Xcts::Solutions::verify_solution<Xcts::Geometry::FlatCartesian,
-                                                  0>(
+                                                  conformal_matter_scale>(
         solution, {{0., 0., 0.}}, inner_radius, outer_radius, 1.e-5);
   }
 }

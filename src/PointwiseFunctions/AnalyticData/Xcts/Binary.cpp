@@ -20,10 +20,10 @@
 
 namespace Xcts::AnalyticData::detail {
 
-template <typename DataType>
-void BinaryVariables<DataType>::add_deriv_of_window_function(
-    const gsl::not_null<tnsr::ijj<DataType, Dim>*> deriv_conformal_metric)
-    const {
+template <typename DataType, int ConformaMatterScale>
+void BinaryVariables<DataType, ConformaMatterScale>::
+    add_deriv_of_window_function(const gsl::not_null<tnsr::ijj<DataType, Dim>*>
+                                     deriv_conformal_metric) const {
   if (not falloff_widths.has_value()) {
     return;
   }
@@ -47,8 +47,8 @@ void BinaryVariables<DataType>::add_deriv_of_window_function(
   }
 }
 
-template <typename DataType>
-void BinaryVariables<DataType>::operator()(
+template <typename DataType, int ConformaMatterScale>
+void BinaryVariables<DataType, ConformaMatterScale>::operator()(
     const gsl::not_null<tnsr::I<DataType, Dim>*> shift_background,
     const gsl::not_null<Cache*> /*cache*/,
     Tags::ShiftBackground<DataType, Dim, Frame::Inertial> /*meta*/) const {
@@ -59,8 +59,8 @@ void BinaryVariables<DataType>::operator()(
   get<2>(*shift_background) = expansion * get<2>(x) + linear_velocity[2];
 }
 
-template <typename DataType>
-void BinaryVariables<DataType>::operator()(
+template <typename DataType, int ConformaMatterScale>
+void BinaryVariables<DataType, ConformaMatterScale>::operator()(
     const gsl::not_null<tnsr::iJ<DataType, Dim>*> deriv_shift_background,
     const gsl::not_null<Cache*> /*cache*/,
     ::Tags::deriv<Tags::ShiftBackground<DataType, Dim, Frame::Inertial>,
@@ -73,10 +73,18 @@ void BinaryVariables<DataType>::operator()(
   get<2, 2>(*deriv_shift_background) = expansion;
 }
 
-template class BinaryVariables<DataVector>;
-
 }  // namespace Xcts::AnalyticData::detail
 
-template class Xcts::AnalyticData::CommonVariables<
-    DataVector,
-    typename Xcts::AnalyticData::detail::BinaryVariables<DataVector>::Cache>;
+#define CONFORMAL_MATTER_SCALE(data) BOOST_PP_TUPLE_ELEM(0, data)
+
+#define INSTANTIATE(_, data)                                            \
+  template class Xcts::AnalyticData::detail::BinaryVariables<           \
+      DataVector, CONFORMAL_MATTER_SCALE(data)>;                        \
+  template class Xcts::AnalyticData::CommonVariables<                   \
+      DataVector, typename Xcts::AnalyticData::detail::BinaryVariables< \
+                      DataVector, CONFORMAL_MATTER_SCALE(data)>::Cache>;
+
+GENERATE_INSTANTIATIONS(INSTANTIATE, (0, 6, 8))
+
+#undef INSTANTIATE
+#undef CONFORMAL_MATTER_SCALE

@@ -26,8 +26,8 @@
 
 namespace Xcts::Solutions::tov_detail {
 
-template <typename DataType>
-void TovVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void TovVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<tnsr::ii<DataType, 3>*> conformal_metric,
     const gsl::not_null<Cache*> /* cache */,
     Tags::ConformalMetric<DataType, 3, Frame::Inertial> /*meta*/) const {
@@ -44,8 +44,8 @@ void TovVariables<DataType>::operator()(
   }
 }
 
-template <typename DataType>
-void TovVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void TovVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<tnsr::II<DataType, 3>*> inv_conformal_metric,
     const gsl::not_null<Cache*> /* cache */,
     Tags::InverseConformalMetric<DataType, 3, Frame::Inertial> /*meta*/) const {
@@ -63,8 +63,8 @@ void TovVariables<DataType>::operator()(
   }
 }
 
-template <typename DataType>
-void TovVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void TovVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<tnsr::ijj<DataType, 3>*> deriv_conformal_metric,
     const gsl::not_null<Cache*> /* cache */,
     ::Tags::deriv<Tags::ConformalMetric<DataType, 3, Frame::Inertial>,
@@ -80,32 +80,32 @@ void TovVariables<DataType>::operator()(
   }
 }
 
-template <typename DataType>
-void TovVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void TovVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<tnsr::ii<DataType, 3>*> extrinsic_curvature,
     const gsl::not_null<Cache*> /* cache */,
     gr::Tags::ExtrinsicCurvature<DataType, 3> /*meta*/) const {
   std::fill(extrinsic_curvature->begin(), extrinsic_curvature->end(), 0.);
 }
 
-template <typename DataType>
-void TovVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void TovVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<Scalar<DataType>*> trace_extrinsic_curvature,
     const gsl::not_null<Cache*> /* cache */,
     gr::Tags::TraceExtrinsicCurvature<DataType> /*meta*/) const {
   get(*trace_extrinsic_curvature) = 0.;
 }
 
-template <typename DataType>
-void TovVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void TovVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<Scalar<DataType>*> dt_trace_extrinsic_curvature,
     const gsl::not_null<Cache*> /* cache */,
     ::Tags::dt<gr::Tags::TraceExtrinsicCurvature<DataType>> /*meta*/) const {
   get(*dt_trace_extrinsic_curvature) = 0.;
 }
 
-template <typename DataType>
-void TovVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void TovVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<tnsr::i<DataType, 3>*> deriv_trace_extrinsic_curvature,
     const gsl::not_null<Cache*> /* cache */,
     ::Tags::deriv<gr::Tags::TraceExtrinsicCurvature<DataType>, tmpl::size_t<3>,
@@ -114,8 +114,8 @@ void TovVariables<DataType>::operator()(
             deriv_trace_extrinsic_curvature->end(), 0.);
 }
 
-template <typename DataType>
-void TovVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void TovVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<Scalar<DataType>*> conformal_factor,
     const gsl::not_null<Cache*> /* cache */,
     Tags::ConformalFactor<DataType> /*meta*/) const {
@@ -129,8 +129,8 @@ void TovVariables<DataType>::operator()(
   }
 }
 
-template <typename DataType>
-void TovVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void TovVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<Scalar<DataType>*> conformal_factor_minus_one,
     const gsl::not_null<Cache*> cache,
     Tags::ConformalFactorMinusOne<DataType> /*meta*/) const {
@@ -144,8 +144,8 @@ void TovVariables<DataType>::operator()(
   }
 }
 
-template <typename DataType>
-void TovVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void TovVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<tnsr::i<DataType, 3>*> deriv_conformal_factor,
     const gsl::not_null<Cache*> /* cache */,
     ::Tags::deriv<Tags::ConformalFactorMinusOne<DataType>, tmpl::size_t<3>,
@@ -180,16 +180,16 @@ void TovVariables<DataType>::operator()(
   }
 }
 
-template <typename DataType>
-void TovVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void TovVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<Scalar<DataType>*> lapse,
     const gsl::not_null<Cache*> /* cache */,
     gr::Tags::Lapse<DataType> /*meta*/) const {
   *lapse = get_tov_var(gr::Tags::Lapse<DataType>{});
 }
 
-template <typename DataType>
-void TovVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void TovVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<tnsr::i<DataType, 3>*> deriv_lapse,
     const gsl::not_null<Cache*> /* cache */,
     ::Tags::deriv<gr::Tags::Lapse<DataType>, tmpl::size_t<3>,
@@ -198,8 +198,8 @@ void TovVariables<DataType>::operator()(
                                            tmpl::size_t<3>, Frame::Inertial>{});
 }
 
-template <typename DataType>
-void TovVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void TovVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<Scalar<DataType>*> lapse_times_conformal_factor,
     const gsl::not_null<Cache*> cache,
     Tags::LapseTimesConformalFactor<DataType> /*meta*/) const {
@@ -209,8 +209,8 @@ void TovVariables<DataType>::operator()(
   get(*lapse_times_conformal_factor) = lapse * conformal_factor;
 }
 
-template <typename DataType>
-void TovVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void TovVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<Scalar<DataType>*>
         lapse_times_conformal_factor_minus_one,
     const gsl::not_null<Cache*> cache,
@@ -221,8 +221,8 @@ void TovVariables<DataType>::operator()(
       lapse_times_conformal_factor - 1.;
 }
 
-template <typename DataType>
-void TovVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void TovVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<tnsr::i<DataType, 3>*>
         deriv_lapse_times_conformal_factor,
     const gsl::not_null<Cache*> cache,
@@ -248,16 +248,16 @@ void TovVariables<DataType>::operator()(
       get<2>(deriv_lapse) * conformal_factor;
 }
 
-template <typename DataType>
-void TovVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void TovVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<tnsr::I<DataType, 3>*> shift_background,
     const gsl::not_null<Cache*> /* cache */,
     Tags::ShiftBackground<DataType, 3, Frame::Inertial> /*meta*/) const {
   std::fill(shift_background->begin(), shift_background->end(), 0.);
 }
 
-template <typename DataType>
-void TovVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void TovVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<tnsr::iJ<DataType, 3>*> deriv_shift_background,
     const gsl::not_null<Cache*> /*cache*/,
     ::Tags::deriv<Xcts::Tags::ShiftBackground<DataType, 3, Frame::Inertial>,
@@ -265,8 +265,8 @@ void TovVariables<DataType>::operator()(
   std::fill(deriv_shift_background->begin(), deriv_shift_background->end(), 0.);
 }
 
-template <typename DataType>
-void TovVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void TovVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<tnsr::II<DataType, 3, Frame::Inertial>*>
         longitudinal_shift_background_minus_dt_conformal_metric,
     const gsl::not_null<Cache*> /* cache */,
@@ -276,16 +276,16 @@ void TovVariables<DataType>::operator()(
             longitudinal_shift_background_minus_dt_conformal_metric->end(), 0.);
 }
 
-template <typename DataType>
-void TovVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void TovVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<tnsr::I<DataType, 3>*> shift_excess,
     const gsl::not_null<Cache*> /* cache */,
     Tags::ShiftExcess<DataType, 3, Frame::Inertial> /*meta*/) const {
   std::fill(shift_excess->begin(), shift_excess->end(), 0.);
 }
 
-template <typename DataType>
-void TovVariables<DataType>::operator()(
+template <typename DataType, int ConformalMatterScale>
+void TovVariables<DataType, ConformalMatterScale>::operator()(
     const gsl::not_null<tnsr::iJ<DataType, 3>*> deriv_shift_excess,
     const gsl::not_null<Cache*> /* cache */,
     ::Tags::deriv<Tags::ShiftExcess<DataType, 3, Frame::Inertial>,
@@ -293,56 +293,65 @@ void TovVariables<DataType>::operator()(
   std::fill(deriv_shift_excess->begin(), deriv_shift_excess->end(), 0.);
 }
 
-template <typename DataType>
-void TovVariables<DataType>::operator()(
-    const gsl::not_null<Scalar<DataType>*> energy_density,
-    const gsl::not_null<Cache*> /* cache */,
+template <typename DataType, int ConformalMatterScale>
+void TovVariables<DataType, ConformalMatterScale>::operator()(
+    const gsl::not_null<Scalar<DataType>*> conformal_energy_density,
+    const gsl::not_null<Cache*> cache,
     gr::Tags::Conformal<gr::Tags::EnergyDensity<DataType>,
                         ConformalMatterScale> /*meta*/) const {
-  *energy_density = get_tov_var(hydro::Tags::RestMassDensity<DataType>{});
-  get(*energy_density) *=
+  *conformal_energy_density =
+      get_tov_var(hydro::Tags::RestMassDensity<DataType>{});
+  get(*conformal_energy_density) *=
       get(get_tov_var(hydro::Tags::SpecificEnthalpy<DataType>{}));
-  get(*energy_density) -= get(get_tov_var(hydro::Tags::Pressure<DataType>{}));
+  get(*conformal_energy_density) -=
+      get(get_tov_var(hydro::Tags::Pressure<DataType>{}));
+
+  const auto& conformal_factor =
+      get(cache->get_var(*this, Tags::ConformalFactor<DataType>{}));
+  get(*conformal_energy_density) *= pow<ConformalMatterScale>(conformal_factor);
 }
 
-template <typename DataType>
-void TovVariables<DataType>::operator()(
-    const gsl::not_null<Scalar<DataType>*> stress_trace,
-    const gsl::not_null<Cache*> /* cache */,
+template <typename DataType, int ConformalMatterScale>
+void TovVariables<DataType, ConformalMatterScale>::operator()(
+    const gsl::not_null<Scalar<DataType>*> conformal_stress_trace,
+    const gsl::not_null<Cache*> cache,
     gr::Tags::Conformal<gr::Tags::StressTrace<DataType>,
                         ConformalMatterScale> /*meta*/) const {
-  get(*stress_trace) = 3. * get(get_tov_var(hydro::Tags::Pressure<DataType>{}));
+  const auto& conformal_factor =
+      get(cache->get_var(*this, Tags::ConformalFactor<DataType>{}));
+  get(*conformal_stress_trace) =
+      3. * get(get_tov_var(hydro::Tags::Pressure<DataType>{}));
+  get(*conformal_stress_trace) *= pow<ConformalMatterScale>(conformal_factor);
 }
 
-template <typename DataType>
-void TovVariables<DataType>::operator()(
-    const gsl::not_null<tnsr::I<DataType, 3>*> momentum_density,
+template <typename DataType, int ConformalMatterScale>
+void TovVariables<DataType, ConformalMatterScale>::operator()(
+    const gsl::not_null<tnsr::I<DataType, 3>*> conformal_momentum_density,
     const gsl::not_null<Cache*> /* cache */,
     gr::Tags::Conformal<gr::Tags::MomentumDensity<DataType, 3>,
                         ConformalMatterScale> /*meta*/) const {
-  std::fill(momentum_density->begin(), momentum_density->end(), 0.);
+  std::fill(conformal_momentum_density->begin(),
+            conformal_momentum_density->end(), 0.);
 }
-
-#define DTYPE(data) BOOST_PP_TUPLE_ELEM(0, data)
-#define INSTANTIATE(_, data) template class TovVariables<DTYPE(data)>;
-
-GENERATE_INSTANTIATIONS(INSTANTIATE, (double, DataVector))
-
-#undef DTYPE
-#undef INSTANTIATE
 
 }  // namespace Xcts::Solutions::tov_detail
 
-PUP::able::PUP_ID Xcts::Solutions::TovStar::my_PUP_ID = 0;  // NOLINT
+// Instantiate implementations for TovStar and common variables
+#define DTYPE(data) BOOST_PP_TUPLE_ELEM(0, data)
+#define CONFORMAL_MATTER_SCALE(data) BOOST_PP_TUPLE_ELEM(1, data)
 
-// Instantiate implementations for common variables
-template class Xcts::Solutions::CommonVariables<
-    double, typename Xcts::Solutions::tov_detail::TovVariablesCache<double>>;
-template class Xcts::Solutions::CommonVariables<
-    DataVector,
-    typename Xcts::Solutions::tov_detail::TovVariablesCache<DataVector>>;
-template class Xcts::AnalyticData::CommonVariables<
-    double, typename Xcts::Solutions::tov_detail::TovVariablesCache<double>>;
-template class Xcts::AnalyticData::CommonVariables<
-    DataVector,
-    typename Xcts::Solutions::tov_detail::TovVariablesCache<DataVector>>;
+#define INSTANTIATE(_, data)                                                \
+  template class Xcts::Solutions::tov_detail::TovVariables<                 \
+      DTYPE(data), CONFORMAL_MATTER_SCALE(data)>;                           \
+  template class Xcts::Solutions::CommonVariables<                          \
+      DTYPE(data), typename Xcts::Solutions::tov_detail::TovVariablesCache< \
+                       DTYPE(data), CONFORMAL_MATTER_SCALE(data)>>;         \
+  template class Xcts::AnalyticData::CommonVariables<                       \
+      DTYPE(data), typename Xcts::Solutions::tov_detail::TovVariablesCache< \
+                       DTYPE(data), CONFORMAL_MATTER_SCALE(data)>>;
+
+GENERATE_INSTANTIATIONS(INSTANTIATE, (double, DataVector), (0, 6, 8))
+
+#undef DTYPE
+#undef CONFORMAL_MATTER_SCALE
+#undef INSTANTIATE

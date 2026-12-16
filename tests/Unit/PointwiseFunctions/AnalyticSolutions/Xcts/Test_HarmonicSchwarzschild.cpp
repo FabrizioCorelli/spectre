@@ -18,7 +18,10 @@
 namespace Xcts::Solutions {
 namespace {
 
-using HarmonicSchwarzschild = WrappedGr<gr::Solutions::HarmonicSchwarzschild>;
+// We test only one value of the conformal factor since the source terms vanish
+constexpr int conformal_matter_scale = 8;
+using HarmonicSchwarzschild =
+    WrappedGr<gr::Solutions::HarmonicSchwarzschild, conformal_matter_scale>;
 
 void test_solution(const double mass, const std::array<double, 3>& center,
                    const std::string& options_string) {
@@ -43,7 +46,8 @@ void test_solution(const double mass, const std::array<double, 3>& center,
   }
   {
     INFO("Verify the solution solves the XCTS system");
-    TestHelpers::Xcts::Solutions::verify_solution<Xcts::Geometry::Curved, 0>(
+    TestHelpers::Xcts::Solutions::verify_solution<Xcts::Geometry::Curved,
+                                                  conformal_matter_scale>(
         solution, center, 2. * mass, 6. * mass, 1.e-5);
   }
 }
